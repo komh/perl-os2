@@ -4,23 +4,44 @@
 # tests that are not specific to &foo-style calls should go in this
 # file, too.
 
+use strict;
+
 BEGIN {
     chdir 't' if -d 't';
-    @INC = qw(. ../lib);
-    require "test.pl";
+    require "./test.pl";
+    set_up_inc(qw(. ../lib));
     skip_all_without_dynamic_extension('B');
     $^P |= 0x100;
 }
 
-use B::Deparse;
-my $bd = new B::Deparse '-p';
+use B;
 
-my %unsupported = map +($_=>1), qw (CORE and cmp dump eq ge gt le
-                                    lt ne or x xor);
+my %unsupported = map +($_=>1), qw (
+ __DATA__ __END__ ADJUST AUTOLOAD BEGIN UNITCHECK CORE DESTROY END INIT CHECK
+  all and any catch class cmp default defer do dump else elsif eq eval field
+  finally for foreach format ge given goto grep gt if isa last le local
+  lt m map method my ne next no or our package print printf q qq qr qw qx
+  redo require return s say sort state sub tr try unless until use
+  when while x xor y
+);
 my %args_for = (
   dbmopen  => '%1,$2,$3',
-  dbmclose => '%1',
+ (dbmclose => '%1',
+  keys     =>
+  values   =>
+  each     =>)[0,1,2,1,3,1,4,1],
+  delete   => '$1[2]',
+  exists   => '$1[2]',
+ (push     => '@1',
+  pop      =>
+  shift    =>
+  unshift  =>
+  splice   =>)[0,1,2,1,3,1,4,1,5,1],
 );
+my %desc = (
+  #pos => 'match position',
+);
+my $tests = 0;
 
 use File::Spec::Functions;
 my $keywords_file = catfile(updir,'regen','keywords.pl');
@@ -29,39 +50,30 @@ open my $kh, $keywords_file
 while(<$kh>) {
   if (m?__END__?..${\0} and /^[+-]/) {
     chomp(my $word = $');
-    if($& eq '+' || $unsupported{$word}) {
+    if($unsupported{$word}) {
       $tests ++;
       ok !defined &{"CORE::$word"}, "no CORE::$word";
     }
     else {
-      $tests += 4;
+      $tests += 2;
 
       ok defined &{"CORE::$word"}, "defined &{'CORE::$word'}";
 
       my $proto = prototype "CORE::$word";
-      *{"my$word"} = \&{"CORE::$word"};
+      {
+        no strict 'refs';
+        *{"my$word"} = \&{"CORE::$word"};
+      }
       is prototype \&{"my$word"}, $proto, "prototype of &CORE::$word";
 
       CORE::state $protochar = qr/([^\\]|\\(?:[^[]|\[[^]]+\]))/;
       my $numargs =
-            () = $proto =~ s/;.*//r =~ /\G$protochar/g;
-      my $code =
-         "#line 1 This-line-makes-__FILE__-easier-to-test.
-          sub { () = (my$word("
-             . ($args_for{$word} || join ",", map "\$$_", 1..$numargs)
-       . "))}";
-      my $core = $bd->coderef2text(eval $code =~ s/my/CORE::/r or die);
-      my $my   = $bd->coderef2text(eval $code or die);
-      is $my, $core, "inlinability of CORE::$word with parens";
+            $word eq 'delete' || $word eq 'exists' ? 1 :
+            (() = $proto =~ s/;.*//r =~ /\G$protochar/g);
 
-      $code =
-         "#line 1 This-line-makes-__FILE__-easier-to-test.
-          sub { () = (my$word "
-             . ($args_for{$word} || join ",", map "\$$_", 1..$numargs)
-       . ")}";
-      $core = $bd->coderef2text(eval $code =~ s/my/CORE::/r or die);
-      $my   = $bd->coderef2text(eval $code or die);
-      is $my, $core, "inlinability of CORE::$word without parens";
+      inlinable_ok($word, $args_for{$word} || join ",", map "\$$_", 1..$numargs);
+
+      next if $word eq "__CLASS__";
 
       # High-precedence tests
       my $hpcode;
@@ -75,19 +87,23 @@ while(<$kh>) {
       }
       if ($hpcode) {
          $tests ++;
-         $core = $bd->coderef2text(eval $hpcode =~ s/my/CORE::/r or die);
-         $my   = $bd->coderef2text(eval $hpcode or die);
+         # __FILE__ won’t fold with warnings on, and then we get
+         # ‘(eval 21)’ vs ‘(eval 22)’.
+         no warnings 'numeric';
+         my $core = op_list(eval $hpcode =~ s/my/CORE::/r or die);
+         my $my   = op_list(eval $hpcode or die);
          is $my, $core, "precedence of CORE::$word without parens";
       }
 
       next if ($proto =~ /\@/);
       # These ops currently accept any number of args, despite their
       # prototypes, if they have any:
-      next if $word =~ /^(?:chom?p|exec|keys|each|not|read(?:lin|pip)e
+      next if $word =~ /^(?:chom?p|exec|keys|each|not
+                           |(?:prototyp|read(?:lin|pip))e
                            |reset|system|values|l?stat)|evalbytes/x;
 
       $tests ++;
-      $code =
+      my $code =
          "sub { () = (my$word("
              . (
                 $args_for{$word}
@@ -100,7 +116,8 @@ while(<$kh>) {
                )
        . "))}";
       eval $code;
-      like $@, qr/^Too many arguments for $word/,
+      my $desc = $desc{$word} || $word;
+      like $@, qr/^Too many arguments for $desc/,
           "inlined CORE::$word with too many args"
         or warn $code;
 
@@ -108,12 +125,58 @@ while(<$kh>) {
   }
 }
 
+sub op_list {
+    my @op_names;
+    local *B::OP::pushname = sub { push @op_names, shift->name };
+    B::walkoptree(B::svref_2object($_[0])->ROOT, 'pushname');
+    return "@op_names";
+}
+
+sub inlinable_ok {
+  my ($word, $args, $desc_suffix) = @_;
+  $tests += 2;
+
+  $desc_suffix //= '';
+
+  for ([with => "($args)"], [without => " $args"]) {
+    my ($preposition, $full_args) = @$_;
+    my $core_code;
+    if($word eq "__CLASS__") {
+        use feature 'state';
+        state $classcount = 1;
+        # __CLASS__ is only valid inside a method of a class
+        $core_code =
+           "#line 1 This-line-makes-__FILE__-easier-to-test.
+            use feature 'class';
+            no warnings 'experimental::class';
+            class TmpClassA$classcount { method { () = (CORE::$word$full_args) } }";
+        $classcount++;
+    }
+    else {
+        $core_code =
+           "#line 1 This-line-makes-__FILE__-easier-to-test.
+            sub { () = (CORE::$word$full_args) }";
+    }
+    my $my_code = $core_code =~ s/CORE::$word/::my$word/r;
+    $my_code =~ s/TmpClassA/TmpClassB/;
+    my $core = op_list(eval $core_code or die);
+    my $my   = op_list(eval   $my_code or die);
+    is $my, $core, "inlinability of CORE::$word $preposition parens $desc_suffix";
+
+  }
+}
+
 $tests++;
 # This subroutine is outside the warnings scope:
 sub foo { goto &CORE::abs }
 use warnings;
-$SIG{__WARN__} = sub { like shift, qr\^Use of uninitialized\ };
-foo(undef);
+{
+  local $SIG{__WARN__} = sub { like shift, qr\^Use of uninitialized\ };
+  foo(undef);
+}
+
+$tests++;
+is eval('mychdir(curdir())'), 1, "inlined chdir with parenthesized args accepts a string";
 
 $tests+=2;
 is runperl(prog => 'print CORE->lc, qq-\n-'), "core\n",
@@ -121,9 +184,23 @@ is runperl(prog => 'print CORE->lc, qq-\n-'), "core\n",
 is runperl(prog => '@ISA=CORE; print main->uc, qq-\n-'), "MAIN\n",
  'inherted method calls autovivify coresubs';
 
+{ # RT #117607
+  $tests++;
+  like runperl(prog => '$foo/; \&CORE::lc', stderr => 1),
+    qr/^syntax error/, "RT #117607: \\&CORE::foo doesn't crash in error context";
+}
+
 $tests++;
 ok eval { *CORE::exit = \42 },
   '[rt.cpan.org #74289] *CORE::foo is not accidentally made read-only';
+
+inlinable_ok($_, '$_{k}', 'on hash')
+    for qw<delete exists>;
+
+@UNIVERSAL::ISA = qw( CORE );
+is "just another "->ucfirst . "perl hacker,\n"->ucfirst,
+   "Just another Perl hacker,\n", 'coresubs do not return TARG';
+++$tests;
 
 done_testing $tests;
 
