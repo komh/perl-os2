@@ -292,8 +292,11 @@ void Perl_OS2_term(void **excH, int exitstatus, int flags);
 
 #endif
 #endif
-#ifndef __EMX__
-#  define PERL_CALLCONV _System
+
+#ifdef __EMX__
+#  define PERL_CALLCONV
+#else
+#  define PERL_CALLCONV    _System
 #endif
 
 /* #define PERL_SYS_TERM_BODY() STMT_START {	\

@@ -3397,14 +3397,8 @@ typedef struct padname PADNAME;
 #   endif
 #endif
 
-#if defined(OS2)
-#  include "iperlsys.h"
-#endif
-
 #ifdef DOSISH
-#   if defined(OS2)
-#       include "os2ish.h"
-#   else
+#   if !defined(OS2)
 #       include "dosish.h"
 #   endif
 #elif defined(VMS)
@@ -3485,6 +3479,19 @@ typedef struct padname PADNAME;
     typedef struct {
         int si_signo;
     } Siginfo_t;
+#endif
+
+/* <os2ish.h> requires PerlIO, which is defined by <perlio.h>, which requires
+ * PERL_CALLCONV and is included by <iperlsys.h>, which requires Siginfo_t.
+ */
+#if defined(OS2)
+#   ifdef __EMX__
+#       define PERL_CALLCONV
+#   else
+#       define PERL_CALLCONV    _System
+#   endif
+#   include "iperlsys.h"
+#   include "os2ish.h"
 #endif
 
 
