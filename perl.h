@@ -455,7 +455,7 @@ Now a no-op.
 #    define __attribute__always_inline__      __attribute__((always_inline))
 #  endif
 #endif
-#if defined(HASATTRIBUTE_VISIBILITY) && !defined(_WIN32) && !defined(__CYGWIN__)
+#if defined(HASATTRIBUTE_VISIBILITY) && !defined(_WIN32) && !defined(__CYGWIN__) && !defined(OS2)
 /* On Windows instead of this, we use __declspec(dllexport) and a .def file
  * Cygwin works by exporting every global symbol, see the definition of ldflags
  * near the end of hints/cygwin.sh and the visibility attribute doesn't appear
