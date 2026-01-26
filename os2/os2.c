@@ -673,11 +673,10 @@ my_type()
     TIB *tib;
     PIB *pib;
 
-#ifndef __KLIBC__
     if (!(_emx_env & 0x200)) return 1; /* not OS/2. */
-    if (CheckOSError(DosGetInfoBlocks(&tib, &pib))) 
-        return -1; 
-    
+    if (CheckOSError(DosGetInfoBlocks(&tib, &pib)))
+        return -1;
+
     return (pib->pib_ultype);
 }
 
@@ -688,7 +687,6 @@ my_type_set(int type)
     TIB *tib;
     PIB *pib;
 
-#ifndef __KLIBC__
     if (!(_emx_env & 0x200))
         Perl_croak_nocontext("Can't set type on DOS"); /* not OS/2. */
     if (CheckOSError(DosGetInfoBlocks(&tib, &pib))) 
@@ -1518,7 +1516,7 @@ do_spawn_ve(pTHX_ SV *really, const char **argv, U32 flag, U32 execf, char *inic
                               real_name, argv[0]);
                 goto warned;
           } else if (errno == ENOENT) { /* Cannot transfer `real_name' via shell. */
-                if (rc < 0))
+                if (rc < 0)
                     ck_warner(packWARN(WARN_EXEC), "Can't %s `%s' with ARGV[0] being `%s' (looking for executables only, not found)",
                               ((execf != EXECF_EXEC && execf != EXECF_TRUEEXEC)
                                ? "spawn" : "exec"),
@@ -1536,7 +1534,7 @@ do_spawn_ve(pTHX_ SV *really, const char **argv, U32 flag, U32 execf, char *inic
                 goto retry;
             }
         }
-        if (rc < 0))
+        if (rc < 0)
             ck_warner(packWARN(WARN_EXEC), "Can't %s \"%s\": %s\n",
                       ((execf != EXECF_EXEC && execf != EXECF_TRUEEXEC)
                        ? "spawn" : "exec"),
@@ -2327,7 +2325,6 @@ os2error(int rc)
         char *s;
         int number = SvTRUE(get_sv("OS2::nsyserror", GV_ADD));
 
-#ifndef __KLIBC__
         if (!(_emx_env & 0x200)) return ""; /* Nop if not OS/2. */
         if (rc == 0)
                 return "";
@@ -3831,7 +3828,8 @@ XS(XS_Cwd_sys_abspath)
                         RETVAL = NULL;
                     }
                 }
-              done:
+            done:
+                /* nothing */;
             }
         }
         if (!RETVAL)
@@ -4407,7 +4405,7 @@ XS(XS_OS2_pipe)
             }
             if (items >= 5) {
                 STRLEN lll = SvUV(ST(4));
-                SV *sv = NEWSV(914, lll);
+                SV *sv = newSV(lll);
 
                 sv_2mortal(sv);
                 ll = lll;
@@ -4663,7 +4661,7 @@ XS(XS_OS2_pipeCntl)
             } else if (BytesAvail.cbpipe == 0) {
                 XSRETURN_NO;
             } else {
-                SV *tmp = NEWSV(914, BytesAvail.cbpipe);
+                SV *tmp = newSV(BytesAvail.cbpipe);
                 char *s = SvPVX(tmp);
 
                 sv_2mortal(tmp);
@@ -4825,11 +4823,13 @@ Xs_OS2_init(pTHX)
         gv = gv_fetchpv("OS2::can_fork", TRUE, SVt_PV);
         GvMULTI_on(gv);
         sv_setiv(GvSV(gv), exe_is_aout());
+#ifndef __KLIBC__
         gv = gv_fetchpv("OS2::emx_rev", TRUE, SVt_PV);
         GvMULTI_on(gv);
         sv_setiv(GvSV(gv), _emx_rev);
         sv_setpv(GvSV(gv), _emx_vprt);
         SvIOK_on(GvSV(gv));
+#endif
         gv = gv_fetchpv("OS2::emx_env", TRUE, SVt_PV);
         GvMULTI_on(gv);
         sv_setiv(GvSV(gv), _emx_env);
