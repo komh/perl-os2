@@ -22,6 +22,9 @@
 #define HAS_KILL
 #define HAS_WAIT
 #define HAS_DLERROR
+#ifdef __KLIBC__
+#  define _emx_env  0x0200
+#endif
 #ifndef __KLIBC__
 #define HAS_WAITPID_RUNTIME (_emx_env & 0x200)
 #else
