@@ -790,9 +790,11 @@ Perl_get_extended_os_errno(void)
     }
 
     if (errno != errno_isOS2) {
+#ifndef __KLIBC__
         const int tmp = _syserrno();
         if (tmp)	/* 2nd call to _syserrno() makes it 0 */
             Perl_rc = tmp;
+#endif
     }
     return (int) Perl_rc;
 
