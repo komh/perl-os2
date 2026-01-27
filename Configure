@@ -6709,14 +6709,17 @@ else
 			done
 			$sed -e "s/\\$_o\$//" < libc.tmp > libc.list
 			echo "Ok." >&4
-		elif test "X$osname" = "Xos2" && $ar tv $libc > libc.tmp; then
+		elif test "X$osname" = "Xos2" && $ar t $libc > libc.tmp; then
 			for thisname in $libnames $libc; do
-				$ar tv $thisname >>libc.tmp
+				$ar t $thisname >>libc.tmp
 				emximp -o tmp.imp $thisname \
 				    2>/dev/null && \
 				    $sed -e 's/^\([_a-zA-Z0-9]*\) .*$/\1/p' \
 				    < tmp.imp >>libc.tmp
 				$rm -f tmp.imp
+				objdump -t $thisname 2>/dev/null | \
+				    $sed -n -e 's/ __*/ /' -e 's/ std_/ /' \
+				            -e 's/^.* [ge] .* \(.*\)$/\1/p' >> libc.tmp
 			done
 			$sed -e "s/\\$_o\$//" -e 's/^ \+//' < libc.tmp > libc.list
 			echo "Ok." >&4
