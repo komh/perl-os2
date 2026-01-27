@@ -65,7 +65,7 @@
 
 /* Perl_more_sv lives in sv.c, we don't want to inline it.
  * but the function declaration seems to be needed. */
-SV* Perl_more_sv(pTHX);
+PERL_CALLCONV SV* Perl_more_sv(pTHX);
 
 /* new_SV(): return a new, empty SV head */
 PERL_STATIC_INLINE SV*
