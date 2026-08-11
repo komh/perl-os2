@@ -1,3 +1,4 @@
+#undef __STRICT_ANSI__
 #define INCL_DOS
 #define INCL_NOPM
 #define INCL_DOSFILEMGR
