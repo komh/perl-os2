@@ -2253,7 +2253,7 @@ XS(XS_OS2_perfSysCall)
 char *
 mod2fname(pTHX_ SV *sv)
 {
-    int pos = 6, len, avlen;
+    int pos = 6, avlen;
     unsigned int sum = 0;
     char *s;
     STRLEN n_a;
@@ -2263,18 +2263,19 @@ mod2fname(pTHX_ SV *sv)
     if (SvTYPE(sv) != SVt_PVAV)
       Perl_croak_nocontext("Not array reference given to mod2fname");
 
-    avlen = av_count((AV*)sv);
-    if (avlen == 0)
+    avlen = av_len((AV*)sv);
+    if (avlen == -1)
       Perl_croak_nocontext("Empty array reference given to mod2fname");
 
     s = SvPV(*av_fetch((AV*)sv, avlen, FALSE), n_a);
     strncpy(fname, s, 8);
-    len = strlen(s);
-    if (len < 6) pos = len;
+    if (n_a < 6) pos = n_a;
     while (*s) {
         sum = 33 * sum + *(s++);	/* Checksumming first chars to
                                          * get the capitalization into c.s. */
     }
+    /* This iteration does not include 0-index. But leave as is for the
+       compatibility. */
     while (avlen > 0) {
         s = SvPV(*av_fetch((AV*)sv, avlen, FALSE), n_a);
         while (*s) {
