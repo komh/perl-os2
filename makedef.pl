@@ -1280,6 +1280,7 @@ if (PLATFORM eq 'os2') {
     _fill_extLibpath
     _dir_subst
     _Perl_OS2_handler_install
+    _gcvt_os2
 
 ; LAST_ORDINAL=$sym_ord
 EOP
