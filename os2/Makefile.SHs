@@ -161,8 +161,8 @@ SO_CLDFLAGS = -Zdll -Zomf
 
 # A callable-from-REXX DLL
 
-$(PERLREXX_DLL): perlrexx$(OBJ_EXT) perlrexx.def $(DYNALOADER) ext.libs
-	$(SHRPENV) $(CC) $(LD_OPT) $(LDDLFLAGS) $(SO_CLDFLAGS) $(CCDLFLAGS) $(PERL_DLL_LD_OPT) -o $@ perlrexx$(OBJ_EXT) $(DYNALOADER) $(static_ext) $(LIBPERL) `cat ext.libs` $(libs) perlrexx.def
+$(PERLREXX_DLL): perlrexx$(OBJ_EXT) perlrexx.def $(perllib_objs) $(DYNALOADER) ext.libs
+	$(SHRPENV) $(CC) $(LD_OPT) $(LDDLFLAGS) $(SO_CLDFLAGS) $(CCDLFLAGS) $(PERL_DLL_LD_OPT) -o $@ perlrexx$(OBJ_EXT) $(perllib_objs) $(DYNALOADER) $(static_ext) $(LIBPERL) `cat ext.libs` $(libs) perlrexx.def
 
 perlrexx.def: miniperl$(EXE_EXT) $(_preplibrary)
 	echo	"LIBRARY 'perlrexx' INITINSTANCE TERMINSTANCE"	> $@
