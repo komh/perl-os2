@@ -202,3 +202,12 @@ all_harness: test_harness_redir
 
 !NO!SUBS!
 
+$spitshell >>$Makefile <<'!NO!SUBS!'
+miniperl$(EXE_EXT): lib/buildcustomize.pl
+
+lib/buildcustomize.pl: $(miniperl_objs) write_buildcustomize.pl
+	-@rm -f miniperl.xok
+	$(CC) $(CLDFLAGS) -o miniperl$(EXE_EXT) $(miniperl_objs) $(libs) -Zmap -Zargs-wild
+	$(LDLIBPTH) ./miniperl$(EXE_EXT) -w -Ilib -Idist/Exporter/lib -MExporter -e '<?>' || sh -c 'echo >&2 Failed to build miniperl.  Please run make minitest; exit 1'
+	$(MINIPERL) -f write_buildcustomize.pl
+!NO!SUBS!
