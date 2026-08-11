@@ -366,7 +366,7 @@ extern unsigned long msCounter(void);
 extern unsigned long InfoTable(int local);
 extern unsigned long find_myself(void);
 
-#define MAX_SLEEP	(((1<30) / (1000/4))-1)	/* 1<32 msec */
+#define MAX_SLEEP	((unsigned)((1<30) / (1000/4))-1)	/* 1<32 msec */
 
 static __inline__ unsigned
 my_sleep(unsigned sec)
