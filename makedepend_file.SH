@@ -150,6 +150,7 @@ esac
         $sed \
 	    -e '1d' \
 	    -e '/^#.*<stdin>/d' \
+	    -e '\|^#.*".*//"|d' \
             -e '/^#.*<builtin>/d' \
             -e '/^#.*<built-in>/d' \
             -e '/^#.*<command line>/d' \
