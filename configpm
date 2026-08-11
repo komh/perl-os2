@@ -160,7 +160,7 @@ $config_txt .= sprintf uncomment << 'EOT', $], $export_funcs;
 #    package Config;
 #    use strict;
 #    use warnings;
-#    our ( %%Config, $VERSION );
+#    our ( %%Config, $Config_SH_expanded, $VERSION );
 #
 #    $VERSION = "%s";
 #
