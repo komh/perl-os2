@@ -121,6 +121,21 @@ extern char **environ;
 # undef I_SYS_UN
 #endif
 
+/* IPv6 stuffs */
+struct in6_addr {
+    unsigned char   s6_addr[16];   /* IPv6 address */
+};
+
+struct sockaddr_in6 {
+    sa_family_t     sin6_family;   /* AF_INET6 */
+    in_port_t       sin6_port;     /* port number */
+    uint32_t        sin6_flowinfo; /* IPv6 flow information */
+    struct in6_addr sin6_addr;     /* IPv6 address */
+    uint32_t        sin6_scope_id; /* Scope ID (new in Linux 2.4) */
+};
+
+#define INET6_ADDRSTRLEN 46
+
 #ifdef USE_ITHREADS
 
 #define do_spawn(a)      os2_do_spawn(aTHX_ (a))
