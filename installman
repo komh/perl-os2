@@ -167,8 +167,11 @@ sub pod2man {
 	my $xmanpage = $manpage;
 	$xmanpage =~ s/^\Q$opts{'destdir'}\E// if $opts{'destdir'};
         print "  $xmanpage\n" unless $opts{silent};
-        if (!$opts{notify} && $parser->parse_from_file($mod, $tmp)) {
-            if (-s $tmp) {
+        if (!$opts{notify}) {
+            open(my $out_fh, '>', $tmp) or die "Cannot open $tmp: $!";
+            my $res = $parser->parse_from_file($mod, $out_fh);
+            close($out_fh);
+            if ($res) {
                 # We've already emitted a progress message for this file, if
                 # needed, so ensure safe_rename() doesn't emit another one.
                 local $opts{silent} = 1;
