@@ -47,6 +47,17 @@ extern __const__ unsigned char _osmajor;
 #include "EXTERN.h"
 #include "perl.h"
 
+#ifdef __KLIBC__
+#include <InnoTekLIBC/pathrewrite.h>
+# define TONATIVE(p) \
+    char p ## _native[PATH_MAX]; \
+    if ((p) \
+        && __libc_PathRewrite((p), p ## _native, sizeof(p ## _native)) > 0) \
+        (p) = p ## _native
+#else
+# define TONATIVE(p)
+#endif
+
 enum module_name_how { mod_name_handle, mod_name_shortname, mod_name_full,
   mod_name_C_function = 0x100, mod_name_HMODULE = 0x200};
 
@@ -1162,6 +1173,8 @@ file_type(char *path)
     
     if (!(_emx_env & 0x200)) 
         Perl_croak_nocontext("file_type not implemented on DOS"); /* not OS/2. */
+
+    TONATIVE(path);
     if (CheckOSError(DosQueryAppType(path, &apptype))) {
         switch (rc) {
         case ERROR_FILE_NOT_FOUND:
@@ -2112,6 +2125,8 @@ XS(XS_File__Copy_syscopy)
             flag = (unsigned long)SvIV(ST(2));
         }
 
+        TONATIVE(src);
+        TONATIVE(dst);
         RETVAL = !CheckOSError(DosCopy(src, dst, flag));
         /* FIXME: this copies EAs as well, including the unix EAs. great. */
         XSprePUSH; PUSHi((IV)RETVAL);
@@ -2135,6 +2150,9 @@ XS(XS_OS2_replaceModule)
         char *	source = (items < 2) ? NULL : (char *)SvPV_nolen(ST(1));
         char *	backup = (items < 3) ? NULL : (char *)SvPV_nolen(ST(2));
 
+        TONATIVE(target);
+        TONATIVE(source);
+        TONATIVE(backup);
         if (!replaceModule(target, source, backup))
             croak_with_os2error("replaceModule() error");
     }
@@ -4746,6 +4764,7 @@ XS(XS_OS2_open)
             pEABuf = (PEAOP2)SvUV(ST(5));
         }
 
+        TONATIVE(pszFileName);
         RETVAL = DosOpen(pszFileName, &hFile, &ulAction, ulFileSize, ulAttribute, ulOpenFlags, ulOpenMode, pEABuf);
         if (CheckOSError(RETVAL))
             croak_with_os2error("OS2::open() error");
