@@ -742,7 +742,7 @@ FORCE:
 !NO!SUBS!
 
 for file in $mini_special; do
-    if $issymlink $file.c; then
+    if test -n "$issymlink" && $issymlink $file.c; then
         $spitshell >>$Makefile <<!GROK!THIS!
 
 # We do a copy of the $file.c instead of a symlink because gcc gets huffy
