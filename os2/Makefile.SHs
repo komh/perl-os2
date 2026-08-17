@@ -134,8 +134,6 @@ installcmd :
 	@perl -e 'die qq{Give the option INSTALLCMDDIR=... to make!} if $$ARGV[0] eq ""' $(INSTALLCMDDIR)
 	./miniperl$(EXE_EXT) -Ilib os2/perl2cmd.pl $(INSTALLCMDDIR)
 
-_preplibrary = miniperl$(EXE_EXT) lib/Config.pm lib/lib.pm lib/re.pm
-
 PERLREXX_DLL = perlrexx.dll
 
 # Dynamically loaded PM-application perl:
@@ -164,7 +162,7 @@ SO_CLDFLAGS = -Zdll -Zomf
 $(PERLREXX_DLL): perlrexx$(OBJ_EXT) perlrexx.def $(perllib_objs) $(DYNALOADER) ext.libs
 	$(SHRPENV) $(CC) $(LD_OPT) $(LDDLFLAGS) $(SO_CLDFLAGS) $(CCDLFLAGS) $(PERL_DLL_LD_OPT) -o $@ perlrexx$(OBJ_EXT) $(perllib_objs) $(DYNALOADER) $(static_ext) $(LIBPERL) `cat ext.libs` $(libs) perlrexx.def
 
-perlrexx.def: miniperl$(EXE_EXT) $(_preplibrary)
+perlrexx.def: miniperl$(EXE_EXT)
 	echo	"LIBRARY 'perlrexx' INITINSTANCE TERMINSTANCE"	> $@
 	echo	"DESCRIPTION '@#perl5-porters@perl.org:`miniperl$(EXE_EXT) -Ilib -MConfig -e 'print \$$]'`#@ REXX to Perl `miniperl$(EXE_EXT) -Ilib -MConfig -e 'print \$$Config{version}'` interface'" >> $@
 	echo	"EXPORTS"					>> $@
