@@ -186,6 +186,7 @@ SKIP: {
 
 SKIP: {
     skip "no fchmod", 7 unless ($Config{d_fchmod} || "") eq "define";
+    skip "doesn't work on OS/2", 5 if $^O eq 'os2';
     ok(open(my $fh, "<", "a"), "open a");
     is(chmod(0, $fh), 1, "fchmod");
     $mode = (stat "a")[2];

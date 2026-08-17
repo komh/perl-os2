@@ -4033,7 +4033,9 @@ S_minus_v(pTHX)
 #ifdef OS2
         PerlIO_printf(PIO_stdout,
                       "\n\nOS/2 port Copyright (c) 1990, 1991, Raymond Chen, Kai Uwe Rommel\n"
-                      "Version 5 port Copyright (c) 1994-2002, Andreas Kaiser, Ilya Zakharevich\n");
+                      "Version 5 port Copyright (c) 1994-2002, Andreas Kaiser, Ilya Zakharevich\n"
+                      "Version 5.8.8+ ports Copyright (c) 2007-2012, Paul Smedley, Knut St. Osmundsen\n"
+                      "Version 5.16.0+ ports Copyright (c) 2013-2026, KO Myung-Hun\n");
 #endif
 #ifdef OEMVS
         PerlIO_printf(PIO_stdout,
@@ -5008,7 +5010,12 @@ S_mayberelocate(pTHX_ const char *const dir, STRLEN len, U32 flags)
        this way, ignoring any possible changed of length, since
        760ac839baf413929cd31cc32ffd6dba6b781a81 (5.003_02) so I'll leave
        it be.  */
+#ifdef __OS2__
+    const char *dir2 = PERLLIB_MANGLE(dir, len);
+    libdir = newSVpvn(dir2, strlen(dir2));
+#else
     libdir = newSVpvn(PERLLIB_MANGLE(dir, len), len);
+#endif
 
 #ifdef VMS
     {

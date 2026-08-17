@@ -6447,6 +6447,8 @@ case "$nm_opt" in
 		nm_opt='-p'	# DG-UX
 	elif $test -f /lib64/rld; then
 		nm_opt='-p'	# 64-bit Irix
+	elif $test "X$osname" = "os2"; then
+		nm_opt='-pa'   # OS/2 - must include the aliases
 	else
 		nm_opt=''
 	fi;;
@@ -6627,6 +6629,10 @@ xscan='eval "<libc.ptf $com >libc.list"; $echo $n ".$c" >&4'
 xrun='eval "<libc.tmp $com >libc.list"; echo "done." >&4'
 xxx='[ADTSIWi]'
 if com="$sed -n -e 's/__IO//' -e 's/^.* $xxx  *//p'";\
+	eval $xscan;\
+	$contains '^fprintf$' libc.list >/dev/null 2>&1; then
+		eval $xrun
+elif test "X$osname" = "Xos2" && com="$sed -n -e 's/^.* [ADTSIWe]  *_//p' -e 's/^_std_//' -e 's/^.* [ADTSIWe]  *//p'";\
 	eval $xscan;\
 	$contains '^fprintf$' libc.list >/dev/null 2>&1; then
 		eval $xrun

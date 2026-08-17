@@ -190,7 +190,7 @@ $MyConfig{'installsitearch'} = $Config{'installsitearch'};
 $MyConfig{'installprivlib'}  = $Config{'installprivlib'};
 $MyConfig{'installman1dir'}  = $Config{'installman1dir'};
 $MyConfig{'installman3dir'}  = $Config{'installman3dir'};
-if ($^O eq 'os2' && "$opts{destdir}" ne '') {
+if ($Is_OS2 && "$opts{destdir}" ne '') {
     # Drop the /@unixroot bit if not installing to the unixroot.
     my $unixroot = '/@unixroot';
     $MyConfig{'installbin'}      =~ s/^$unixroot//;
@@ -286,6 +286,24 @@ if ($Is_W32 or $Is_Cygwin) {
     chmod(0755, "$installbin/$perldll");
     $packlist->{"$Config{installbin}/$perldll"} = { type => 'file' };
 } # if ($Is_W32 or $Is_Cygwin)
+elsif ($Is_OS2) {
+    # Install the DLL
+    my $perldll = `cat imp_version | tr -d '\r\n'`;
+    if ($perldll ne '') {
+        $perldll .= ".dll";
+    } else {
+        print "warning: imp_version is missing...";
+        my @perldllfiles;
+        @perldllfiles = <perl*.dll>;
+        $perldll = pop @perldllfiles;
+        die 'error: cannot find the perl dll!' if $perldll eq '';
+    }
+
+    safe_unlink("$installbin/../lib/$perldll");
+    copy("$perldll", "$installbin/../lib/$perldll");
+    chmod(0644, "$installbin/../lib/$perldll");
+    $packlist->{"$installbin/../lib/$perldll"} = { type => 'file' };
+}
 
 # First we install the version-numbered executables.
 

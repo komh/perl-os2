@@ -1181,7 +1181,7 @@ if (PLATFORM eq 'win32') {
 if (PLATFORM eq 'os2') {
     my (%mapped, @missing);
     open MAP, '<', 'miniperl.map' or die 'Cannot read miniperl.map';
-    /^\s*[\da-f:]+\s+(\w+)/i and $mapped{$1}++ foreach <MAP>;
+    /^\s*[\da-f:*+]+\s+_(\w+)/i and $mapped{$1}++ foreach <MAP>;
     close MAP or die 'Cannot close miniperl.map';
 
     @missing = grep { !exists $mapped{$_} }
@@ -1258,9 +1258,13 @@ foreach my $symbol (@symbols) {
     }
     elsif (PLATFORM eq 'os2') {
 	printf qq(    %-31s \@%s\n),
-	  qq("$symbol"), $ordinal{$symbol} || ++$sym_ord;
+	  qq("_$symbol"), $ordinal{$symbol} || ++$sym_ord;
 	printf qq(    %-31s \@%s\n),
-	  qq("$exportperlmalloc{$symbol}" = "$symbol"),
+	  qq("_$exportperlmalloc{$symbol}" = "_$symbol"),
+	  $ordinal{$exportperlmalloc{$symbol}} || ++$sym_ord
+	  if $exportperlmalloc and exists $exportperlmalloc{$symbol};
+	printf qq(    %-31s \@%s\n),
+	  qq("__std_$exportperlmalloc{$symbol}" = "_$symbol"),
 	  $ordinal{$exportperlmalloc{$symbol}} || ++$sym_ord
 	  if $exportperlmalloc and exists $exportperlmalloc{$symbol};
     } else {

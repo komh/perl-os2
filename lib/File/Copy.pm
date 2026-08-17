@@ -97,12 +97,12 @@ sub copy {
 	$to = _catname($from, $to);
     }
 
-    if ((($Config{d_symlink} && $Config{d_readlink}) || $Config{d_link}) &&
-	!($^O eq 'os2')) {
+    if (($Config{d_symlink} && $Config{d_readlink}) || $Config{d_link}) {
 	my @fs = stat($from);
 	if (@fs) {
 	    my @ts = stat($to);
-	    if (@ts && $fs[0] == $ts[0] && $fs[1] eq $ts[1] && !-p $from) {
+	    if (@ts && $fs[0] == $ts[0] && $fs[1] == $ts[1] && !-p $from &&
+		($^O ne 'os2' || ($fs[0] != 0 && $fs[1] != 0))) {
 		carp("'$from' and '$to' are identical (not copied)");
                 return 0;
 	    }

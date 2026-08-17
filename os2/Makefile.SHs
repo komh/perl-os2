@@ -104,7 +104,7 @@ perl.exports: perl.exp EXTERN.h perl.h
 perl.linkexp: perl.exports perl.map  os2/os2.sym
 	cat perl.exports os2/os2.sym perl.map | sort | uniq -d | sed -e 's/\w\+/  "\0"/' > perl.linkexp
 
-# We link miniperl statically, since .DLL depends on $(DYNALOADER) 
+# We link miniperl statically, since .DLL depends on $(DYNALOADER)
 
 miniperl.map: miniperl$(EXE_EXT)
 
@@ -112,9 +112,7 @@ miniperl$(EXE_EXT): $(obj) miniperlmain$(OBJ_EXT) opmini$(OBJ_EXT)
 	$(CC) $(CLDFLAGS) -o $@ miniperlmain$(OBJ_EXT) `echo $(obj)|sed -e 's/\bop\./opmini./g'` $(libs) -Zmap -Zargs-wild
 	@./miniperl$(EXE_EXT) -w -Ilib -MExporter -e '<?>' || $(MAKE) minitest
 
-miniperl: $(perllib_objs) perl$(OBJ_EXT) miniperlmain$(OBJ_EXT) opmini$(OBJ_EXT)
-	$(CC) $(CLDFLAGS) -o miniperl miniperlmain$(OBJ_EXT) perl$(OBJ_EXT) `echo $(perllib_objs)|sed -e 's/\bop\./opmini./g'` $(libs) -Zmap -Zlinker /map/PM:VIO
-	@./miniperl -w -Ilib -MExporter -e '<?>' || $(MAKE) minitest
+depend: os2/os2ish.h os2/os2thread.h
 
 # Deal with os2/* stuff
 os2$(OBJ_EXT): os2.c os2ish.h os2thread.h
@@ -136,70 +134,7 @@ installcmd :
 	@perl -e 'die qq{Give the option INSTALLCMDDIR=... to make!} if $$ARGV[0] eq ""' $(INSTALLCMDDIR)
 	./miniperl$(EXE_EXT) -Ilib os2/perl2cmd.pl $(INSTALLCMDDIR)
 
-# Aout section:
-
-aout_obj = $(addsuffix $(AOUT_OBJ_EXT),$(basename $(perllib_objs)))
-AOUT_DYNALOADER = $(addsuffix $(AOUT_LIB_EXT),$(basename $(DYNALOADER)))
-aout_ext = $(static_ext) $(dynamic_ext) $(AOUT_EXTRA_LIBS)
-aout_static_ext = $(addsuffix $(AOUT_LIB_EXT),$(basename $(aout_ext)))
-aout_static_lib = $(addsuffix $(LIB_EXT),$(basename $(aout_ext)))
-
-aout_static_ext_dll = $(addsuffix $(AOUT_LIB_EXT),$(basename $(static_ext)))
-DYNALOADER_OBJ = ext/DynaLoader/DynaLoader$(OBJ_EXT)
-aout_static_ext_dll = $(addsuffix $(AOUT_LIB_EXT),$(basename $(static_ext)))
-AOUT_DYNALOADER_OBJ = $(addsuffix $(AOUT_OBJ_EXT),$(basename $(DYNALOADER_OBJ)))
-
-$(AOUT_DYNALOADER_OBJ) : $(DYNALOADER_OBJ)
-	emxaout -o $@ $<
-
-$(DYNALOADER_OBJ) : $(DYNALOADER)
-	@sh -c true
-
-# Quick hack to construct directories necessary for /*/% stuff:
-
-$(aout_static_ext) : $(static_ext) $(dynamic_ext)
-
-$(AOUT_LIBPERL) : $(aout_obj) perl$(AOUT_OBJ_EXT)
-	rm -f $@
-	$(AOUT_AR) rc $@ perl$(AOUT_OBJ_EXT) $(aout_obj)
-	cp $@ perl$(AOUT_LIB_EXT)
-
-.c$(AOUT_OBJ_EXT):
-	$(AOUT_CCCMD) $(PLDLFLAGS) -c $*.c
-
-opmini$(AOUT_OBJ_EXT): op.c
-	$(AOUT_CCCMD) $(PLDLFLAGS) -DPERL_EXTERNAL_GLOB -o opmini$(AOUT_OBJ_EXT) -c op.c
-
-perlmain(AOUT_OBJ_EXT): perlmain.c
-	$(AOUT_CCCMD_DLL) $(PLDLFLAGS) -c perlmain.c
-
-# Assume that extensions are at most 4 deep (this is so with 5.8.1)
-aout_extlist: $(aout_static_ext) $(AOUT_DYNALOADER)
-	echo lib/auto/*.a lib/auto/*/*.a lib/auto/*/*/*.a lib/auto/*/*/*/*.a | tr ' ' '\n' | grep -v '\*' > $@
-
-aout_perlmain.c: miniperlmain.c config.sh makefile $(static_ext_autoinit) $(aout_static_ext) writemain aout_extlist
-	sh writemain `cat aout_extlist` > aout_perlmain.c
-
-_preplibrary = miniperl lib/Config.pm lib/lib.pm lib/re.pm
-
-miniperl_: $& miniperlmain$(AOUT_OBJ_EXT) $(AOUT_LIBPERL) opmini$(AOUT_OBJ_EXT) $(_preplibrary)
-	$(CC) $(AOUT_CLDFLAGS) $(CCDLFLAGS) -o miniperl_ miniperlmain$(AOUT_OBJ_EXT) opmini$(AOUT_OBJ_EXT) $(AOUT_LIBPERL) $(libs)
-
-# Forking statically loaded perl
-
-# Need a miniperl_ dependency, since $(AOUT_DYNALOADER) is build via implicit
-# rules, thus would not rebuild miniperl_ via an explicit rule
-
-perl_$(EXE_EXT) perl_: $& miniperl_ aout_perlmain$(AOUT_OBJ_EXT) $(AOUT_LIBPERL) $(AOUT_DYNALOADER) $(aout_static_ext) ext.libs aout_extlist
-	$(CC) $(AOUT_CLDFLAGS) $(CCDLFLAGS) $(OPTIMIZE) -o perl_ aout_perlmain$(AOUT_OBJ_EXT) `cat aout_extlist` $(AOUT_LIBPERL) `cat ext.libs` $(libs)
-
-# Remove -Zcrtdll
-STAT_AOUT_CLDFLAGS = -Zexe -Zmt -Zstack 32000
-
-# Forking dynamically loaded perl with a wrong CRT library:
-
-perl_stat_aout$(EXE_EXT) perl_stat_aout: $& libperl_dllmain$(AOUT_LIB_EXT)
-	$(SHRPENV) $(CC) $(STAT_AOUT_CLDFLAGS) $(CCDLFLAGS) $(OPTIMIZE) -o perl_stat_aout libperl_dllmain$(AOUT_LIB_EXT)
+_preplibrary = miniperl$(EXE_EXT) lib/Config.pm lib/lib.pm lib/re.pm
 
 PERLREXX_DLL = perlrexx.dll
 

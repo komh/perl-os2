@@ -2099,6 +2099,7 @@ XS(XS_File__Copy_syscopy)
         }
 
         RETVAL = !CheckOSError(DosCopy(src, dst, flag));
+        /* FIXME: this copies EAs as well, including the unix EAs. great. */
         XSprePUSH; PUSHi((IV)RETVAL);
     }
     XSRETURN(1);
@@ -3733,6 +3734,12 @@ XS(XS_Cwd_sys_abspath)
             path += 2;
         }
         if (dir == NULL) {
+#ifdef __KLIBC__
+            assert(MAXPATHLEN >= PATH_MAX);
+            if (realpath(path, p) != 0) {
+                RETVAL = p;
+            } else
+#endif
             if (_abspath(p, path, MAXPATHLEN) == 0) {
                 RETVAL = p;
             } else {
@@ -3817,7 +3824,7 @@ XS(XS_Cwd_sys_abspath)
         /* Backslashes are already converted to slashes. */
         /* Remove trailing slashes */
         l = strlen(RETVAL);
-        while (l > 0 && RETVAL[l-1] == '/')
+        while (l > 0 && RETVAL[l-1] == '/' && (l > 3 || RETVAL[1] != ':'))
             l--;
         ST(0) = sv_newmortal();
         sv_setpvn( sv = (SV*)ST(0), RETVAL, l);
@@ -5218,8 +5225,10 @@ Perl_OS2_init3(char **env, void **preg, int flags)
             if (PL_sh_path[i] == '\\') PL_sh_path[i] = '/';
         }
     }
+#if defined(USE_ITHREADS)
     MUTEX_INIT(&start_thread_mutex);
     MUTEX_INIT(&perlos2_state_mutex);
+#endif
     os2_mytype = my_type();		/* Do it before morphing.  Needed? */
     os2_mytype_ini = os2_mytype;
     Perl_os2_initial_mode = -1;		/* Uninit */

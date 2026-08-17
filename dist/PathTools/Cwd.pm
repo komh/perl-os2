@@ -9,7 +9,7 @@ $VERSION =~ tr/_//d;
 
 our @ISA = qw/ Exporter /;
 our @EXPORT = qw(cwd getcwd fastcwd fastgetcwd);
-push @EXPORT, qw(getdcwd) if $^O eq 'MSWin32';
+push @EXPORT, qw(getdcwd) if ($^O eq 'MSWin32' || $^O eq 'os2');
 our @EXPORT_OK = qw(chdir abs_path fast_abs_path realpath fast_realpath);
 
 # sys_cwd may keep the builtin command
@@ -395,9 +395,11 @@ sub _perl_abs_path
 	    
 	    return abs_path($link_target);
 	}
-        if ($^O eq 'os2' && $dir =~ /^[a-zA-Z]:$/) {
+
+	if ($^O eq 'os2' && $dir =~ /^[a-zA-Z]:$/) {
 	    return abs_path($dir.'/') . "$file";
-        }
+	}
+
 	return $dir ? abs_path($dir) . "/$file" : "/$file";
     }
 
@@ -682,7 +684,7 @@ current working directory.  It is recommended that getcwd (or another
 *cwd() function) be used in I<all> code to ensure portability.
 
 By default, it exports the functions cwd(), getcwd(), fastcwd(), and
-fastgetcwd() (and, on Win32, getdcwd()) into the caller's namespace.  
+fastgetcwd() (and, on Win32 & OS/2, getdcwd()) into the caller's namespace.
 
 
 =head2 getcwd and friends

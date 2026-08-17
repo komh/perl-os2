@@ -114,7 +114,10 @@ dlopen(const char *path, int mode)
             strcpy(fail, "can't load from myself: compiled without -DDLOPEN_INITTERM");
             return 0;
         }
-        if ((rc = DosLoadModule(fail, sizeof fail, (char*)path, &handle)) == 0)
+        beg = tmp;
+        if (!_realrealpath(path, tmp, sizeof(tmp)))
+            beg = path;
+        if ((rc = DosLoadModule(fail, sizeof fail, (char *)beg, &handle)) == 0)
                 goto ret;
 
         retcode = rc;
