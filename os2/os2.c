@@ -1126,6 +1126,7 @@ result(pTHX_ int flag, int pid)
         do {
             r = wait4pid(pid, &status, 0);
         } while (r == -1 && errno == EINTR);
+        remove_rsp_temp(pid);
         rsignal(SIGINT, ihand);
         rsignal(SIGQUIT, qhand);
 
@@ -1136,6 +1137,7 @@ result(pTHX_ int flag, int pid)
 #else
         ihand = rsignal(SIGINT, SIG_IGN);
         r = DosWaitChild(DCWA_PROCESS, DCWW_WAIT, &res, &rpid, pid);
+        remove_rsp_temp(pid);
         rsignal(SIGINT, ihand);
         PL_statusvalue = res.codeResult << 8 | res.codeTerminate;
         if (r)
@@ -1664,6 +1666,18 @@ do_spawn3(pTHX_ char *cmd, int execf, int flag)
                 if (rc < 0)
                     rc = -1;
             }
+
+            if (execf == EXECF_SPAWN_NOWAIT || flag == P_NOWAIT)
+                PL_statusvalue = -1;    /* >16bits hint for pp_system() */
+            else {
+                if (rc < 0)
+                    rc = 0xFF << 8;
+                else
+                    rc <<= 8;
+
+                PL_statusvalue = rc;
+            }
+
             if (news)
                 Safefree(news);
             goto leave;
@@ -1690,7 +1704,8 @@ do_spawn3(pTHX_ char *cmd, int execf, int flag)
     if (argv[0])
         rc = do_spawn_ve(aTHX_ NULL, argv, flag, execf, cmd, mergestderr);
     else
-        rc = -1;
+        PL_statusvalue = rc = (execf == EXECF_SPAWN_NOWAIT || flag == P_NOWAIT)
+                              ? -1 : (0xFF << 8);
     if (news)
         Safefree(news);
 leave:
@@ -1745,7 +1760,7 @@ os2_aspawn_4(pTHX_ SV *really, SV **args, I32 cnt, int execing)
             rc = do_spawn_ve(aTHX_ really, argv, flag, execf[execing], NULL, 0);
         }
     } else
-        rc = -1;
+        PL_statusvalue = rc = (execing == ASPAWN_NOWAIT) ? -1 : (0xFF << 8);
     LEAVE;
     return rc;
 }
