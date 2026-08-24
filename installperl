@@ -299,10 +299,20 @@ elsif ($Is_OS2) {
         die 'error: cannot find the perl dll!' if $perldll eq '';
     }
 
-    safe_unlink("$installbin/../lib/$perldll");
-    copy("$perldll", "$installbin/../lib/$perldll");
-    chmod(0644, "$installbin/../lib/$perldll");
-    $packlist->{"$installbin/../lib/$perldll"} = { type => 'file' };
+    my $installdll = "$installbin/../lib";
+    mkpath($installdll);
+
+    # Perl DLL
+    safe_unlink("$installdll/$perldll");
+    copy("$perldll", "$installdll/$perldll");
+    chmod(0644, "$installdll/$perldll");
+    $packlist->{"$installdll/$perldll"} = { type => 'file' };
+
+    # Perl REXX DLL
+    safe_unlink("$installdll/perlrexx.dll");
+    copy("perlrexx.dll", "$installdll/perlrexx.dll");
+    chmod(0644, "$installdll/perlrexx.dll");
+    $packlist->{"$installdll/perlrexx.dll"} = { type => 'file' };
 }
 
 # First we install the version-numbered executables.
