@@ -101,10 +101,17 @@ sub copy {
 	my @fs = stat($from);
 	if (@fs) {
 	    my @ts = stat($to);
-	    if (@ts && $fs[0] == $ts[0] && $fs[1] == $ts[1] && !-p $from &&
-		($^O ne 'os2' || ($fs[0] != 0 && $fs[1] != 0))) {
-		carp("'$from' and '$to' are identical (not copied)");
-                return 0;
+	    if (@ts && $fs[0] == $ts[0] && $fs[1] == $ts[1] && !-p $from) {
+                my ($f, $t);
+                if ($^O eq 'os2') {
+                    require Cwd;
+                    $f = Cwd::abs_path($from);
+                    $t = Cwd::abs_path($to);
+                }
+                if ($^O ne 'os2' || ($f && $f eq $t)) {
+                    carp("'$from' and '$to' are identical (not copied)");
+                    return 0;
+                }
 	    }
 	}
     }
