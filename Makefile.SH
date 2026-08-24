@@ -1146,14 +1146,14 @@ pod/perlmodlib.pod: $(MINIPERL_EXE) pod/perlmodlib.PL MANIFEST
 
 pod/perl5420delta.pod: pod/perldelta.pod
 	$(RMS) pod/perl5420delta.pod
-	$(LNS) perldelta.pod pod/perl5420delta.pod
+	cd pod && $(LNS) perldelta.pod perl5420delta.pod
 
 extra.pods: $(MINIPERL_EXE)
 	-@test ! -f extra.pods || rm -f `cat extra.pods`
 	-@rm -f extra.pods
 	-@for x in `grep -l '^=[a-z]' README.* | grep -v README.vms` ; do \
 	    nx=`echo $$x | sed -e "s/README\.//"`; \
-	    $(LNS) $$x "pod/perl"$$nx".pod" ; \
+	    (cd pod && $(LNS) ../$$x "perl"$$nx".pod") ; \
 	    echo "pod/perl"$$nx".pod" >> extra.pods ; \
 	done
 
