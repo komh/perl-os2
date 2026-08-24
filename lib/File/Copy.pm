@@ -140,7 +140,12 @@ sub copy {
             1 while unlink $to;
         }
 
-        return syscopy($from, $to) || 0;
+        if ($^O eq 'os2') {
+            # Overwrite
+            return syscopy($from, $to, 1) || 0;
+        } else {
+            return syscopy($from, $to) || 0;
+        }
     }
 
     my $closefrom = 0;
