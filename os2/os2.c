@@ -1481,7 +1481,7 @@ do_spawn_ve(pTHX_ SV *really, const char **argv, U32 flag, U32 execf, char *inic
                             
                             if (!shell)
                                 shell = ((_emx_env & 0x200)
-                                         ? "c:/os2/cmd.exe"
+                                         ? "cmd.exe"
                                          : "c:/command.com");
                             nargs = shell_opt ? 2 : 1;	/* shell file args */
                             exec_args[0] = shell;
