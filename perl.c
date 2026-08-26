@@ -5012,7 +5012,7 @@ S_mayberelocate(pTHX_ const char *const dir, STRLEN len, U32 flags)
        it be.  */
 #ifdef __OS2__
     const char *dir2 = PERLLIB_MANGLE(dir, len);
-    libdir = newSVpvn(dir2, strlen(dir2));
+    libdir = newSVpvn(dir2, dir2 == dir ? len : strlen(dir2));
 #else
     libdir = newSVpvn(PERLLIB_MANGLE(dir, len), len);
 #endif
