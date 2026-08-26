@@ -2849,8 +2849,21 @@ Perl_Deregister_MQ(int serve)
     }
 }
 
-#define sys_is_absolute(path) ( isALPHA((path)[0]) && (path)[1] == ':' \
-                                && ((path)[2] == '/' || (path)[2] == '\\'))
+#define sys_is_absolute_with_drive(path) \
+        ( isALPHA((path)[0]) && (path)[1] == ':' \
+          && ((path)[2] == '/' || (path)[2] == '\\'))
+
+#ifdef __KLIBC__
+# define sys_is_absolute_with_unixroot(path) \
+        (strBEGINs((path), "/@unixroot") \
+         && ((path)[10] == '\0' || (path)[10] == '/' || (path)[10] == '\\'))
+
+# define sys_is_absolute(path) (sys_is_absolute_with_drive(path) \
+                                || sys_is_absolute_with_unixroot(path))
+#else
+# define sys_is_absolute sys_is_absolute_with_drive
+#endif
+
 #define sys_is_rooted _fnisabs
 #define sys_is_relative _fnisrel
 #define current_drive _getdrive
