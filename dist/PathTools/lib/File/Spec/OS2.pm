@@ -26,6 +26,10 @@ sub case_tolerant {
 sub file_name_is_absolute {
     my ($self,$file) = @_;
 
+    # /@unixroot is an absolute path equivalent to an absolute path with
+    # a drive letter
+    return 2 if $file =~ m{^/\@unixroot(?:[\\/]|$)};
+
     # 2012-06-08 SHL
     if ($file =~ m{^($VOL_RX)}o) {
       my $vol = $1;
