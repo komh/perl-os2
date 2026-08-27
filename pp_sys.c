@@ -4603,7 +4603,7 @@ PP_wrapped(pp_system, 0, 1)
         STRLEN len;
         char *pv;
         SvGETMAGIC(origsv);
-#if defined(WIN32) || defined(__VMS)
+#if defined(WIN32) || defined(__VMS) || defined(__OS2__)
         /*
          * Because of a nasty platform-specific variation on the meaning
          * of arguments to this op, we must preserve numeric arguments
