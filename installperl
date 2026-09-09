@@ -190,7 +190,7 @@ $MyConfig{'installsitearch'} = $Config{'installsitearch'};
 $MyConfig{'installprivlib'}  = $Config{'installprivlib'};
 $MyConfig{'installman1dir'}  = $Config{'installman1dir'};
 $MyConfig{'installman3dir'}  = $Config{'installman3dir'};
-if ($Is_OS2 && "$opts{destdir}" ne '') {
+if (0&&$Is_OS2 && "$opts{destdir}" ne '') {
     # Drop the /@unixroot bit if not installing to the unixroot.
     my $unixroot = '/@unixroot';
     $MyConfig{'installbin'}      =~ s/^$unixroot//;
